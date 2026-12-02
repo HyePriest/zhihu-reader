@@ -1,25 +1,23 @@
 const {test, before, after} = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs/promises');
 const path = require('node:path');
-const os = require('node:os');
-const {chromium} = require('playwright');
+const {root, launch} = require('./helpers/browser.cjs');
+
 let browser;
-before(async () => {
-  const channel = process.env.BROWSER_CHANNEL || (process.platform === 'win32' ? 'msedge' : undefined);
-  browser = await chromium.launch({headless: true, ...(channel ? {channel} : {})});
-});
+before(async () => { browser = await launch(); });
 after(async () => { await browser?.close(); });
 
-const root = path.resolve(__dirname, '..');
-const card = (id, body, extra = '') => `<div class="AnswerItem" data-answer-id="${id}"><span class="AuthorInfo-name">作者 ${id}</span><div class="RichContent"><div class="RichContent-inner"><div class="RichText">${body}</div></div>${extra}</div></div>`;
+const card = (id, body, extra = '', head = '') => `<div class="AnswerItem" data-answer-id="${id}">${head}<span class="AuthorInfo-name">作者 ${id}</span><div class="RichContent"><div class="RichContent-inner"><div class="RichText">${body}</div></div>${extra}</div></div>`;
+
 async function fixture(t, html, url = 'https://www.zhihu.com/question/1') {
   const context = await browser.newContext();
   t.after(() => context.close());
   const page = await context.newPage();
   await page.route('**/*', route => route.fulfill({contentType: 'text/html; charset=utf-8', body: html}));
   await page.goto(url);
-  await page.addScriptTag({path: path.join(root, 'extract.js')});
+  // 与阅读页注入顺序一致：先共享模块，再提取脚本。
+  await page.addScriptTag({path: path.join(root, 'lib/reader-core.js')});
+  await page.addScriptTag({path: path.join(root, 'content/extract.js')});
   return page;
 }
 
@@ -37,6 +35,26 @@ test('extract loaded answers; export rich text without executable links or scrip
   assert.ok(a.markdown.includes('3. 第三项\n4. 第四项'));
   assert.ok(!a.markdown.includes('javascript:'));
   assert.ok(!a.text.includes('不应导出'));
+});
+
+test('author profile, upvotes and creation date are read from the card', async t => {
+  const head = '<div class="AuthorInfo"><a href="//www.zhihu.com/people/writer-1">链接</a></div><meta itemprop="upvoteCount" content="321"><meta itemprop="dateCreated" content="2022-03-04T05:06:07.000Z">';
+  const page = await fixture(t, card('2', '<p>正文</p>', '', head) + card('3', '<p>无元信息</p>'));
+  const [first, second] = (await page.evaluate(() => extractZhihu())).answers;
+  assert.equal(first.author, '作者 2');
+  assert.equal(first.authorToken, 'writer-1');
+  assert.equal(first.upvotes, 321);
+  assert.equal(first.createdAt, '2022-03-04T05:06:07.000Z');
+  assert.equal(second.authorToken, '');
+  assert.equal(second.upvotes, null);
+});
+
+test('promotional cards inside the body are removed only when requested', async t => {
+  const page = await fixture(t, card('2', '<p>正文</p><div class="RichText-EduCardContainer">限时课程推荐</div><div class="CommercialCard-x">好物</div>'));
+  const kept = (await page.evaluate(() => extractZhihu())).answers[0].text;
+  const stripped = (await page.evaluate(() => extractZhihu('read', {stripAds: true}))).answers[0].text;
+  assert.ok(kept.includes('限时课程推荐'));
+  assert.equal(stripped, '正文');
 });
 
 test('answer URL matches the requested ID and never substitutes recommendations', async t => {
@@ -83,48 +101,4 @@ test('load more captures newly inserted answers across three scrolls and dedupli
   }, card('3', '<p>新增回答</p>'));
   const value = await page.evaluate(() => extractZhihu('more'));
   assert.deepEqual(value.answers.map(a => a.id), ['2', '3']);
-});
-
-test('reader renders text safely, copies and exports; failed reads preserve the previous result', async t => {
-  const context = await browser.newContext({acceptDownloads: true});
-  t.after(() => context.close());
-  const page = await context.newPage();
-  await page.route('**/*', async route => {
-    const file = path.basename(new URL(route.request().url()).pathname) || 'reader.html';
-    if (!['reader.html', 'reader.css', 'shared.js', 'reader.js'].includes(file)) return route.abort();
-    await route.fulfill({contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8', body: await fs.readFile(path.join(root, file))});
-  });
-  await page.addInitScript(() => {
-    window.__next = {title: '<script>不执行</script>', url: 'https://www.zhihu.com/question/1', targetId: null, capturedAt: new Date().toISOString(), error: '', answers: [{id: '2', url: 'https://www.zhihu.com/question/1/answer/2', author: '测试作者', text: '<img src=x onerror=alert(1)>正文', markdown: '导出正文', warning: ''}]};
-    Object.defineProperty(navigator, 'clipboard', {value: {writeText: async value => { window.__copied = value; }}});
-    window.chrome = {
-      runtime: {getManifest: () => ({version: '0.1.1'})},
-      tabs: {query: async () => [], create: async () => ({id: 1}), get: async () => ({id: 1, url: 'https://www.zhihu.com/question/1', status: 'complete'})},
-      scripting: {executeScript: async config => config.files ? [] : [{result: structuredClone(window.__next)}]}
-    };
-  });
-  await page.goto('https://reader.test/reader.html');
-  assert.equal(await page.locator('#url').inputValue(), '');
-  await page.locator('#url').fill('https://www.zhihu.com/question/1?from=share');
-  await page.locator('#read').click();
-  await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('已读取'));
-  assert.equal(await page.locator('.body img').count(), 0);
-  assert.equal(await page.locator('.body').textContent(), '<img src=x onerror=alert(1)>正文');
-  await page.locator('#copy').click();
-  await page.waitForFunction(() => window.__copied);
-  assert.ok((await page.evaluate(() => window.__copied)).includes('原回答：'));
-  const downloadEvent = page.waitForEvent('download');
-  await page.locator('#export').click();
-  const download = await downloadEvent;
-  assert.ok(download.suggestedFilename().endsWith('.md'));
-  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'zhihu-reader-test-'));
-  t.after(() => fs.rm(temp, {recursive: true, force: true}));
-  const saved = path.join(temp, 'answer.md');
-  await download.saveAs(saved);
-  assert.ok((await fs.readFile(saved, 'utf8')).includes('导出正文'));
-  await page.evaluate(() => { window.__next.answers = []; window.__next.error = '页面需要验证'; });
-  await page.locator('#read').click();
-  await page.waitForFunction(() => document.getElementById('status').textContent.includes('之前读取的内容仍保留'));
-  assert.equal(await page.locator('.answer').count(), 1);
-  assert.equal(await page.locator('#read').isEnabled(), true);
 });

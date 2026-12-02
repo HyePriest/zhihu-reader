@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>知乎助手</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+    <header class="app-header">
+      <div class="brand">
+        <h1>知乎助手</h1>
+        <p id="page-status">正在读取当前页面…</p>
+      </div>
+      <label class="switch master" title="过滤总开关">
+        <input id="filter-enabled" type="checkbox" aria-label="过滤总开关">
+        <span></span>
+      </label>
+    </header>
+
+    <section class="reader-launch" id="reader-launch" aria-label="阅读器">
+      <span class="launch-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 11h6"/></svg>
+      </span>
+      <div class="launch-copy">
+        <strong id="reader-title">回答阅读器</strong>
+        <small id="reader-hint">打开知乎问题或回答页后，可一键整理全部已加载回答</small>
+      </div>
+      <button id="open-reader" class="btn" type="button">打开</button>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="功能">
+      <button class="tab" role="tab" id="tab-rules" aria-controls="panel-rules" aria-selected="true" data-tab="rules" type="button">过滤</button>
+      <button class="tab" role="tab" id="tab-records" aria-controls="panel-records" aria-selected="false" data-tab="records" type="button">记录 <span id="record-badge" class="badge" hidden>0</span></button>
+      <button class="tab" role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" data-tab="users" type="button">名单 <span id="user-badge" class="badge">0</span></button>
+      <button class="tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-tab="settings" type="button">设置</button>
+    </nav>
+    </div>
+
+    <main id="main">
+      <!-- 过滤 -->
+      <section id="panel-rules" class="panel" role="tabpanel" aria-labelledby="tab-rules">
+        <p id="paused-banner" class="banner" hidden>过滤已暂停，打开右上角开关即可恢复。规则仍可编辑。</p>
+
+        <article class="card section">
+          <label class="row">
+            <span class="row-copy">
+              <strong>隐藏广告与推广</strong>
+              <small>信息流广告、商业卡片与正文内课程推荐</small>
+            </span>
+            <span class="switch"><input id="block-ads" type="checkbox"><span></span></span>
+          </label>
+        </article>
+
+        <article class="card section">
+          <div class="section-head">
+            <h2>标题关键词 <span id="keyword-count" class="badge accent">0</span></h2>
+            <button id="clear-keywords" class="link-button muted" type="button">清空</button>
+          </div>
+          <div id="keyword-editor" class="tag-editor">
+            <div class="tag-list"></div>
+            <input type="text" placeholder="输入后回车，可粘贴多行" autocomplete="off" aria-label="添加关键词">
+          </div>
+          <label class="row sub">
+            <span class="row-copy">
+              <strong>同时检查回答摘要</strong>
+              <small>摘要或正文命中也隐藏整条内容；评论不受影响</small>
+            </span>
+            <span class="switch"><input id="include-summary" type="checkbox"><span></span></span>
+          </label>
+        </article>
+
+        <article class="card section">
+          <div class="section-head">
+            <h2>发布时间</h2>
+            <output id="time-label" class="time-label">2021 — 2026</output>
+          </div>
+          <div id="time-range" class="time-range">
+            <div class="time-track"></div>
+            <div class="time-fill"></div>
+            <input id="time-start" type="range" aria-label="起始年份">
+            <input id="time-end" type="range" aria-label="结束年份">
+          </div>
+          <div class="presets" role="group" aria-label="快速选择时间段">
+            <button type="button" data-time-years="1">近 1 年</button>
+            <button type="button" data-time-years="3">近 3 年</button>
+            <button type="button" data-time-years="5">近 5 年</button>
+            <button type="button" data-time-years="all">全部</button>
+          </div>
+          <label class="row sub">
+            <span class="row-copy">
+              <strong>过滤当前知乎页面</strong>
+              <small id="time-status">隐藏年份范围外的问题与回答</small>
+            </span>
+            <span class="switch"><input id="time-enabled" type="checkbox"><span></span></span>
+          </label>
+          <form id="time-search" class="search-row">
+            <input id="time-search-query" class="input" type="search" placeholder="在此年份范围内搜索知乎问题" autocomplete="off">
+            <button class="btn" type="submit">搜索</button>
+          </form>
+          <p class="hint">搜索会打开 Google 站内检索，并带上所选年份范围。</p>
+        </article>
+      </section>
+
+      <!-- 记录 -->
+      <section id="panel-records" class="panel" role="tabpanel" aria-labelledby="tab-records" hidden>
+        <div class="toolbar">
+          <div class="segmented" role="group" aria-label="记录范围">
+            <button type="button" data-record-mode="current" aria-pressed="true">当前页面</button>
+            <button type="button" data-record-mode="history" aria-pressed="false">最近 100 条</button>
+          </div>
+          <button id="clear-history" class="link-button muted" type="button">清空记录</button>
+        </div>
+        <div id="record-list" class="list"></div>
+      </section>
+
+      <!-- 名单 -->
+      <section id="panel-users" class="panel" role="tabpanel" aria-labelledby="tab-users" hidden>
+        <article class="card section">
+          <div class="section-head">
+            <h2>屏蔽作者</h2>
+          </div>
+          <form id="user-form" class="search-row">
+            <input id="user-input" class="input" type="text" placeholder="完整用户名或主页链接" autocomplete="off" aria-label="用户名或主页链接">
+            <button class="btn btn-primary" type="submit">添加</button>
+          </form>
+          <p class="hint">对首页、问题回答、搜索结果、评论及阅读器生效。</p>
+          <div class="button-row">
+            <button id="sync-zhihu-blacklist" class="btn btn-soft" type="button">导入知乎黑名单</button>
+            <button id="import-users" class="btn" type="button">导入文件</button>
+            <button id="export-users" class="btn" type="button">导出</button>
+          </div>
+          <p id="import-status" class="hint" aria-live="polite">知乎黑名单只读取，不会改动你的知乎设置。</p>
+        </article>
+        <input id="user-search" class="input user-search" type="search" placeholder="搜索名单" autocomplete="off" aria-label="搜索名单">
+        <div id="user-list" class="list"></div>
+      </section>
+
+      <!-- 设置 -->
+      <section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <article class="card section">
+          <div class="row flat">
+            <span class="row-copy">
+              <strong>界面主题</strong>
+              <small>弹窗与阅读器统一生效</small>
+            </span>
+            <div class="segmented" role="group" aria-label="界面主题">
+              <button type="button" data-theme-option="light" aria-pressed="false">浅色</button>
+              <button type="button" data-theme-option="dark" aria-pressed="false">深色</button>
+              <button type="button" data-theme-option="auto" aria-pressed="false">跟随系统</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card section">
+          <div class="section-head"><h2>阅读器</h2></div>
+          <label class="row flat">
+            <span class="row-copy">
+              <strong>隐藏屏蔽作者的回答</strong>
+              <small>阅读、复制和导出时跳过名单中的作者</small>
+            </span>
+            <span class="switch"><input id="reader-hide-blocked" type="checkbox"><span></span></span>
+          </label>
+          <label class="row sub">
+            <span class="row-copy">
+              <strong>去除正文中的推广卡片</strong>
+              <small>读取时移除课程、商品等嵌入模块</small>
+            </span>
+            <span class="switch"><input id="reader-strip-ads" type="checkbox"><span></span></span>
+          </label>
+          <div class="row sub">
+            <span class="row-copy">
+              <strong>快捷键</strong>
+              <small id="shortcut-hint">在知乎问题页按下即可直接读取</small>
+            </span>
+            <kbd id="shortcut-key">未设置</kbd>
+          </div>
+        </article>
+
+        <article class="card section">
+          <div class="section-head"><h2>备份与迁移</h2></div>
+          <p class="hint top">备份包含关键词、时间范围、作者名单与界面偏好；导入采用合并方式，不会清空现有名单。也可导入旧版「知乎内容过滤」导出的名单。</p>
+          <div class="button-row">
+            <button id="export-backup" class="btn" type="button">导出全部设置</button>
+            <button id="import-backup" class="btn" type="button">导入设置</button>
+          </div>
+          <p id="backup-status" class="hint" aria-live="polite"></p>
+        </article>
+
+        <footer class="about">
+          <span id="version">知乎助手</span>
+          <button id="open-options" class="link-button" type="button">在新标签页中打开</button>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <input id="file-input" type="file" accept=".json,.txt,.csv" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="../lib/core.js"></script>
+  <script src="../lib/reader-core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+[
+  "manifest.json",
+  "background.js",
+  "lib/core.js",
+  "lib/reader-core.js",
+  "content/filter.js",
+  "content/filter.css",
+  "content/extract.js",
+  "pages/theme.css",
+  "pages/popup.html",
+  "pages/popup.css",
+  "pages/popup.js",
+  "pages/reader.html",
+  "pages/reader.css",
+  "pages/reader.js",
+  "icons/icon-16.png",
+  "icons/icon-32.png",
+  "icons/icon-48.png",
+  "icons/icon-128.png",
+  "使用说明.md",
+  "PRIVACY.md",
+  "LICENSE"
+]

@@ -1,8 +1,7 @@
-chrome.action.onClicked.addListener(tab => {
-  const url = new URL(chrome.runtime.getURL('reader.html'));
-  if (tab.id && /^https:\/\/www\.zhihu\.com\/question\/\d+/.test(tab.url || '')) {
-    url.searchParams.set('tab', tab.id);
-    url.searchParams.set('url', tab.url);
-  }
-  chrome.tabs.create({url: url.href});
+// 快捷键入口：在阅读器中读取当前知乎问题或回答页。
+importScripts('lib/reader-core.js');
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command !== 'open-reader') return;
+  chrome.tabs.create({url: globalThis.ZhihuReader.readerPageUrl(chrome.runtime.getURL('pages/reader.html'), tab)});
 });

@@ -1,10 +1,31 @@
 {
   "manifest_version": 3,
-  "name": "知乎回答读取器",
-  "version": "0.1.1",
-  "description": "从已打开的知乎页面提取回答，复制正文或导出 Markdown。",
-  "permissions": ["scripting", "activeTab"],
-  "host_permissions": ["https://www.zhihu.com/*"],
-  "action": {"default_title": "打开知乎回答读取器"},
-  "background": {"service_worker": "background.js"}
+  "name": "知乎助手",
+  "version": "2.0.0",
+  "description": "过滤知乎广告、关键词和指定作者，并把已加载的回答整理成可复制、可导出 Markdown 的文字。",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": ["https://www.zhihu.com/*", "https://zhuanlan.zhihu.com/*"],
+  "icons": {"16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png"},
+  "action": {
+    "default_title": "知乎助手",
+    "default_popup": "pages/popup.html",
+    "default_icon": {"16": "icons/icon-16.png", "32": "icons/icon-32.png"}
+  },
+  "options_ui": {"page": "pages/popup.html", "open_in_tab": true},
+  "background": {"service_worker": "background.js"},
+  "commands": {
+    "open-reader": {
+      "suggested_key": {"default": "Alt+Shift+R"},
+      "description": "在阅读器中读取当前知乎问题或回答"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.zhihu.com/*", "https://zhuanlan.zhihu.com/*"],
+      "js": ["lib/core.js", "content/filter.js"],
+      "css": ["content/filter.css"],
+      "run_at": "document_idle"
+    }
+  ]
 }

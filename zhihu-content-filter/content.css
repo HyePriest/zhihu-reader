@@ -1,0 +1,13 @@
+[data-zhf-hidden="true"] {
+  display: none !important;
+}
+
+html[data-zhf-block-ads="true"] .RichText-EduCardContainer,
+html[data-zhf-block-ads="true"] .KfeCollection-AnswerTopCard-Container,
+html[data-zhf-block-ads="true"] .KfeCollection-PurchaseBtn,
+html[data-zhf-block-ads="true"] .Pc-card,
+html[data-zhf-block-ads="true"] [class*="CommercialCard"],
+html[data-zhf-block-ads="true"] [class*="AdvertisementCard"],
+html[data-zhf-block-ads="true"] [data-za-detail-view-path-module="Advertisement"] {
+  display: none !important;
+}

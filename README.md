@@ -4,6 +4,10 @@
 
 当前版本：**0.1.1**。从 [Releases](https://github.com/HyePriest/zhihu-reader/releases) 下载安装包即可使用。
 
+## 同仓库的另一个扩展
+
+本仓库的 [`zhihu-content-filter/`](zhihu-content-filter/README.md) 是另一个独立扩展「知乎内容过滤」：按发布时间、标题关键词和作者名单过滤知乎内容，并隐藏广告与推广模块。两个扩展功能互不依赖，在 `chrome://extensions` 中分别选择各自的文件夹加载，可以同时安装。
+
 ## 能做什么
 
 - 读取问题页中已加载的回答，或按回答编号读取单个回答。
